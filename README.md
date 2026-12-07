@@ -81,3 +81,38 @@ git push
 ```
 Confirm source, tests, README, reflection and screenshots are visible on GitHub.
 Submit the repository URL and reply to the instructor's email with that URL as clarified.
+
+## Phase 2A: Run the API with Docker
+
+Open Docker Desktop and wait for it to start. From the project root, build and start the API:
+
+```bash
+docker compose up -d --build
+```
+
+Check the container status and logs:
+
+```bash
+docker compose ps
+docker compose logs api
+```
+
+The API uses host port 8080. Open http://localhost:8080/api/hello for the welcome message or use http://localhost:8080/api/ideas for GET and POST requests.
+
+To stop and remove the container, run:
+
+```bash
+docker compose down
+```
+
+To run the Java tests from the project root, run:
+
+```bash
+mvn test
+```
+
+**What is a Docker image?** It is a packaged copy of the application and the software it needs to run.
+
+**What is a Docker container?** It is an instance created from an image. When it starts, it runs the application.
+
+**Why did the POST data disappear?** The API stores new ideas in memory. Replacing the container starts a fresh application process and reloads the starter data.
