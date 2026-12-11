@@ -1,44 +1,57 @@
 package edu.example.campusideas;
+
+import java.nio.file.Path;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
 import static org.junit.jupiter.api.Assertions.*;
-// True unit tests: no Spring context, HTTP client, or server is involved.
+
 class IdeaStoreTest {
-    @Test void freshStoreContainsTwoSeedIdeas() {
-        IdeaStore store = new IdeaStore();
-        assertEquals(2, store.findAll().size());
+    @TempDir
+    Path tempDir;
+
+    private String databasePath() {
+        return tempDir.resolve("ideas.db").toString();
     }
+
     @Test
-void addingIdeaStoresItsTitleAndCategory() {
-    IdeaStore store = new IdeaStore();
+    void freshStoreStartsEmpty() {
+        IdeaStore store = new IdeaStore(databasePath());
+        assertTrue(store.findAll().isEmpty());
+    }
 
-    IdeaRequest request = new IdeaRequest(
-        "Create a student tech lab",
-        "technology"
-    );
-
-    Idea idea = store.add(request);
-
-    assertEquals("Create a student tech lab", idea.title());
-    assertEquals("technology", idea.category());
-    assertTrue(store.findAll().contains(idea));
-}
     @Test
-void twoNewIdeasReceiveDifferentIds() {
-    IdeaStore store = new IdeaStore();
+    void addingIdeaStoresItsTitleAndCategory() {
+        IdeaStore store = new IdeaStore(databasePath());
+        Idea idea = store.add(new IdeaRequest(
+            "  Create a student tech lab  ", "  technology  "
+        ));
 
-    Idea first = store.add(
-        new IdeaRequest("Start a book club", "clubs")
-    );
+        assertEquals("Create a student tech lab", idea.title());
+        assertEquals("technology", idea.category());
+        assertTrue(store.findAll().contains(idea));
+    }
 
-    Idea second = store.add(
-        new IdeaRequest("Build a study room", "facilities")
-    );
+    @Test
+    void twoNewIdeasReceiveDifferentIds() {
+        IdeaStore store = new IdeaStore(databasePath());
+        Idea first = store.add(new IdeaRequest("Start a book club", "clubs"));
+        Idea second = store.add(new IdeaRequest("Build a study room", "facilities"));
 
-    assertNotEquals(first.id(), second.id());
-    assertNotEquals(1, first.id());
-    assertNotEquals(2, first.id());
-    assertNotEquals(1, second.id());
-    assertNotEquals(2, second.id());
-    assertEquals(4, store.findAll().size());
-}
+        assertTrue(first.id() > 0);
+        assertTrue(second.id() > 0);
+        assertNotEquals(first.id(), second.id());
+        assertEquals(List.of(first, second), store.findAll());
+    }
+
+    @Test
+    void savedIdeaSurvivesReopeningTheStore() {
+        IdeaStore original = new IdeaStore(databasePath());
+        Idea saved = original.add(new IdeaRequest("Start a coding club", "clubs"));
+
+        IdeaStore reopened = new IdeaStore(databasePath());
+        assertEquals(List.of(saved), reopened.findAll());
+    }
 }

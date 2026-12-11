@@ -11,6 +11,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 class IdeaApiTest {
+    @org.junit.jupiter.api.io.TempDir
+    static java.nio.file.Path tempDir;
+
+    @org.springframework.test.context.DynamicPropertySource
+    static void configureDatabase(
+            org.springframework.test.context.DynamicPropertyRegistry registry) {
+        registry.add("app.db.path", () -> tempDir.resolve("ideas.db").toString());
+    }
     @Autowired private MockMvc mvc;
     @Test
     void validPostReturnsCreatedIdea() throws Exception {

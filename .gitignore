@@ -1,0 +1,10 @@
+
+# Local SQLite database and generated build files
+/data/
+/target/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
