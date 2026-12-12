@@ -25,13 +25,19 @@ public class IdeaStore {
 
         try {
             Files.createDirectories(path.getParent());
-            try (var schema = new ClassPathResource("schema.sql").getInputStream();
-                 var connection = openConnection();
-                 var statement = connection.createStatement()) {
-                statement.execute(new String(schema.readAllBytes(), StandardCharsets.UTF_8));
-            }
+        } catch (IOException exception) {
+            throw new IllegalStateException("Could not create the database directory", exception);
+        }
+        initializeSchema("schema.sql");
+    }
+
+    void initializeSchema(String resource) {
+        try (var schema = new ClassPathResource(resource).getInputStream();
+             var connection = openConnection();
+             var statement = connection.createStatement()) {
+            statement.execute(new String(schema.readAllBytes(), StandardCharsets.UTF_8));
         } catch (IOException | SQLException exception) {
-            throw new IllegalStateException("Could not initialize the ideas database", exception);
+            throw new IllegalStateException("Could not initialize schema " + resource, exception);
         }
     }
 
@@ -47,7 +53,7 @@ public class IdeaStore {
             }
             return ideas;
         } catch (SQLException exception) {
-            throw new IllegalStateException("Could not read ideas", exception);
+            throw new StorageException("Could not read ideas", exception);
         }
     }
 
@@ -69,11 +75,11 @@ public class IdeaStore {
                 return readIdea(rows);
             }
         } catch (SQLException exception) {
-            throw new IllegalStateException("Could not save the idea", exception);
+            throw new StorageException("Could not save the idea", exception);
         }
     }
 
-    private Connection openConnection() throws SQLException {
+    Connection openConnection() throws SQLException {
         return DriverManager.getConnection(jdbcUrl);
     }
 

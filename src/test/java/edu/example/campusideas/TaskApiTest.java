@@ -46,6 +46,19 @@ class TaskApiTest {
             .andExpect(status().isBadRequest());
         assertEquals(before, store.findAll().size());
     }
+    @Test void browserPreflightRejectsUnlistedOrigin() throws Exception {
+        mvc.perform(options("/api/tasks").header("Origin", "https://unlisted.example")
+            .header("Access-Control-Request-Method", "POST"))
+            .andExpect(status().isForbidden())
+            .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    @Test void malformedJsonReturnsReadableError() throws Exception {
+        mvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content("{"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("Send a valid JSON request."));
+    }
+
     @Test void browserPreflightAllowsReact() throws Exception {
         mvc.perform(options("/api/tasks").header("Origin", "http://localhost:5173")
             .header("Access-Control-Request-Method", "POST")

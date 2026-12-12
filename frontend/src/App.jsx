@@ -17,8 +17,12 @@ export default function App() {
     setListError("");
     getTasks(controller.signal)
       .then((data) => { if (!controller.signal.aborted) setTasks(data); })
-      .catch(() => {
-        if (!controller.signal.aborted) setListError("Could not load tasks. Check that the backend is running, then retry.");
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setListError(error instanceof TypeError
+            ? "Could not load tasks. Check that the backend is running, then retry."
+            : error.message);
+        }
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();

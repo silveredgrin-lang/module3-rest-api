@@ -152,3 +152,62 @@ the ideas added by POST. Phase 2B saves them to a SQLite file. The
 Compose mount `ideas-data:/app/data` keeps that file outside the
 container, so the same records survive `docker compose down` followed
 by `docker compose up -d`.
+
+## Exam One: Run the full stack
+
+Requirements: Java 17 and Maven for local backend development, Node.js 24 and npm for local
+frontend development, or Docker Desktop with Docker Compose for the container setup.
+
+### Local development
+
+From the repository root, run `mvn spring-boot:run`. In a second terminal, run
+`cd frontend`, `npm ci`, and `npm run dev`. Open <http://localhost:5173>.
+The API runs at <http://localhost:8080>. Stop any Compose stack before starting locally.
+
+| Setting | Default or purpose |
+| --- | --- |
+| `DB_PATH` | Backend database file, default `data/ideas.db` relative to the project root. |
+| `CORS_ORIGIN` | Allowed browser origin for cross-origin requests, default `http://localhost:5173`. Set the exact origin if the frontend host or port changes. |
+| `VITE_API_BASE_URL` | Public API base at frontend build time. Local default is `http://localhost:8080`. Docker uses an empty base with the frontend reverse proxy. |
+
+Keep local environment files out of Git. Vite settings are visible in the browser, so they
+must contain public configuration only.
+
+### Docker Compose
+
+From the original project directory, run:
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+Open <http://localhost:5173> to use React. Nginx forwards same-origin `/api/` requests
+to Spring Boot. The direct API remains available on port 8080. Create a task and record its
+ID from `GET /api/tasks`. Run `docker compose down`, then `docker compose up -d`
+from the same project directory. Reload React and confirm the same task and ID are present.
+Use `docker compose down` to stop the stack. Preserve the volume by omitting `-v`.
+
+### Validation, errors, and persistence
+
+`GET /api/tasks` returns a JSON list with status 200. `POST /api/tasks` returns status
+201 for a valid title (1–80 characters) and a priority of low, medium, or high. A blank title,
+invalid priority, or malformed JSON returns status 400. A database error returns a generic
+503 response and the backend logs the details. React displays errors and lets users retry
+loading. Failed saves retain the entered title and priority.
+
+The Ideas API still uses the `ideas` table. The Task Tracker uses a separate `tasks`
+table in the same SQLite file. Both stores bind user values through JDBC prepared statements.
+The existing `ideas-data` volume keeps `/app/data/ideas.db` across container replacements.
+The React completion and deletion controls are session-only, as indicated in the application.
+
+### Tests and demonstration
+
+Run `mvn test` from the project root. Tests use temporary SQLite files and check valid
+creation, input rejection, CORS, and persistence. From `frontend/`, run
+`npm ci`, `node --test tests/*.test.mjs`, and `npm run build`.
+
+For an exam recording or screenshots, show successful task creation, a rejected invalid
+request, an unavailable backend and recovery, the passing test summary, and the same task
+and ID before and after Compose container replacement. Save new evidence under
+`screenshots/exam-one/`.
